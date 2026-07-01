@@ -525,7 +525,22 @@ def ingest_documents(
 
     Returns:
         dict: Comprehensive document analysis results
+
+    Raises:
+        FileNotFoundError: If input_directory does not exist.
+        NotADirectoryError: If input_directory exists but is not a directory.
     """
+    # Validate input before walking so bad/missing paths fail loudly instead
+    # of silently reporting zero files.
+    if not os.path.exists(input_directory):
+        raise FileNotFoundError(
+            f"Input directory does not exist: {input_directory}"
+        )
+    if not os.path.isdir(input_directory):
+        raise NotADirectoryError(
+            f"Input path is not a directory: {input_directory}"
+        )
+
     # Load ignore patterns
     ignore_patterns = load_ignore_patterns(input_directory)
 
