@@ -75,6 +75,37 @@ class TestPIIDetector:
         assert len(results["pii_details"]["names"]) == 0
         assert results["risk_score"] == 0
 
+    def test_detect_empty_text(self, pii_detector):
+        results = pii_detector.detect("")
+        assert results["pii_detected"] is False
+        assert results["risk_score"] == 0
+        assert results["recommended_actions"] == []
+
+    def test_risk_score_is_capped_at_100(self, pii_detector):
+        # Many credit cards would exceed 100 without the cap.
+        text = " ".join(["4111-1111-1111-1111"] * 5)
+        results = pii_detector.detect(text)
+        assert results["risk_score"] == 100
+
+    def test_recommended_actions_thresholds(self, pii_detector):
+        assert pii_detector._get_recommended_actions(80)[0].startswith("URGENT")
+        assert "Perform PII redaction" in pii_detector._get_recommended_actions(60)
+        assert "Apply selective PII masking" in pii_detector._get_recommended_actions(30)
+        assert pii_detector._get_recommended_actions(10) == []
+
+    def test_redact_with_precomputed_report(self, pii_detector):
+        text = "Reach me at jane@example.com."
+        report = pii_detector.detect(text)
+        redacted = pii_detector.redact(text, report)
+        assert "jane@example.com" not in redacted
+        assert "[EMAILS_REDACTED]" in redacted
+
+
+def test_invalid_spacy_model_raises_runtime_error():
+    with pytest.raises(RuntimeError, match="is not installed"):
+        PIIDetector(model="definitely_not_a_real_model_xyz")
+
+
 # Ensure SpaCy model is loaded
 def test_spacy_model_loaded():
     try:
