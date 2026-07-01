@@ -95,6 +95,13 @@ def ingest(
         Tuple of (summary, document_tree, document_contents, pii_reports)
     """
     try:
+        # Validate the input directory before doing any work.
+        if not os.path.isdir(input_directory):
+            raise NotADirectoryError(
+                "Input directory does not exist or is not a "
+                f"directory: {input_directory}"
+            )
+
         # Use default compliance prompt if not specified
         prompt = agent_prompt or DEFAULT_COMPLIANCE_PROMPT
 
