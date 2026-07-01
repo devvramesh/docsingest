@@ -526,6 +526,17 @@ def ingest_documents(
     Returns:
         dict: Comprehensive document analysis results
     """
+    # Validate input directory so bad/missing paths fail loudly instead of
+    # silently producing an empty (but seemingly successful) report.
+    if not os.path.exists(input_directory):
+        raise FileNotFoundError(
+            f"Input directory does not exist: {input_directory}"
+        )
+    if not os.path.isdir(input_directory):
+        raise NotADirectoryError(
+            f"Input path is not a directory: {input_directory}"
+        )
+
     # Load ignore patterns
     ignore_patterns = load_ignore_patterns(input_directory)
 
@@ -724,7 +735,7 @@ def extract_text_from_pdf(file_path):
             reader = PyPDF2.PdfReader(file)
             text = ''
             for page in reader.pages:
-                text += page.extract_text() + '\n'
+                text += (page.extract_text() or '') + '\n'
             return text
     except Exception as e:
         print(f"Error extracting text from {file_path}: {e}", file=sys.stderr)
@@ -958,7 +969,7 @@ def load_ignore_patterns(directory: str) -> List[str]:
             ignore_patterns = [
                 line.strip()
                 for line in f
-                if line.strip() and not line.startswith('#')
+                if line.strip() and not line.strip().startswith('#')
             ]
 
     return ignore_patterns
