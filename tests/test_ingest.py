@@ -4,14 +4,18 @@ from docsingest import ingest
 from docsingest.tree_generator import _is_skipped_file
 
 
-def test_ingest_directory():
-    test_dir = "/Volumes/FILES/code/content_ingest/input"
-    output_file = "/Volumes/FILES/code/content_ingest/test_output.md"
+def test_ingest_directory(tmp_path):
+    test_dir = tmp_path / "input"
+    test_dir.mkdir()
+    (test_dir / "notes.txt").write_text("Hello world, this is a test document.")
+    (test_dir / "data.csv").write_text("name,age\nAlice,30\nBob,25\n")
+    output_file = str(tmp_path / "test_output.md")
 
     summary, tree, content, _ = ingest(
-        input_directory=test_dir,
+        input_directory=str(test_dir),
         agent_prompt="Test Compliance Officer",
         output_file=output_file,
+        pii_analysis=False,
     )
 
     # Validate summary
@@ -24,20 +28,16 @@ def test_ingest_directory():
     # Validate output file
     assert os.path.exists(output_file)
 
-    # Optional: Clean up
-    os.remove(output_file)
 
+def test_empty_directory(tmp_path):
+    test_dir = tmp_path / "empty"
+    test_dir.mkdir()
 
-def test_empty_directory():
-    test_dir = "/tmp/empty_test_dir"
-    os.makedirs(test_dir, exist_ok=True)
-
-    summary, tree, content, _ = ingest(input_directory=test_dir)
+    summary, tree, content, _ = ingest(
+        input_directory=str(test_dir), pii_analysis=False
+    )
 
     assert "- **Total Files Processed**: 0" in summary
-
-    # Clean up
-    os.rmdir(test_dir)
 
 
 def test_skip_files():
