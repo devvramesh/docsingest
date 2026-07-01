@@ -384,3 +384,28 @@ startxref
             assert any(f.finding_type == FindingType.FONT_FINGERPRINT for f in report.findings)
         finally:
             os.unlink(tmp_path)
+
+    # --- Bad / missing input handling ---
+    def test_analyze_missing_file_raises(self, sanitizer):
+        with pytest.raises(FileNotFoundError):
+            sanitizer.analyze("/no/such/file.docx")
+
+    def test_analyze_plain_text_file(self, sanitizer, tmp_path):
+        f = tmp_path / "notes.txt"
+        f.write_text("Plain notes referencing http://pastebin.com/abcd secret.")
+        report = sanitizer.analyze(str(f))
+        assert report.file_type == ".txt"
+        assert report.sha256_before
+        assert report.file_size_bytes > 0
+
+    def test_analyze_empty_text(self, sanitizer):
+        report = sanitizer.analyze_text("", filename="empty.txt")
+        assert report.risk_score == 0
+        assert report.findings == []
+
+    def test_analyze_corrupt_ooxml_is_handled(self, sanitizer, tmp_path):
+        # A .docx that is not a valid zip should not crash analysis.
+        bad = tmp_path / "corrupt.docx"
+        bad.write_bytes(b"this is not a zip archive")
+        report = sanitizer.analyze(str(bad))
+        assert report.file_type == ".docx"
