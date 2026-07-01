@@ -526,6 +526,12 @@ def ingest_documents(
     Returns:
         dict: Comprehensive document analysis results
     """
+    if not os.path.isdir(input_directory):
+        raise NotADirectoryError(
+            f"Input directory does not exist or is not a directory: "
+            f"{input_directory}"
+        )
+
     # Load ignore patterns
     ignore_patterns = load_ignore_patterns(input_directory)
 
@@ -724,7 +730,7 @@ def extract_text_from_pdf(file_path):
             reader = PyPDF2.PdfReader(file)
             text = ''
             for page in reader.pages:
-                text += page.extract_text() + '\n'
+                text += (page.extract_text() or '') + '\n'
             return text
     except Exception as e:
         print(f"Error extracting text from {file_path}: {e}", file=sys.stderr)
@@ -870,6 +876,11 @@ def write_document_context(document_context):
     try:
         # Use a default output path if not specified
         output_path = document_context.get('output_file', 'document_context.md')
+
+        # Ensure the output directory exists
+        output_dir = os.path.dirname(output_path)
+        if output_dir:
+            os.makedirs(output_dir, exist_ok=True)
 
         with open(output_path, 'w', encoding='utf-8') as f:
             # Write overall summary
