@@ -228,6 +228,16 @@ class DocumentSanitizer:
             font_findings = self._analyze_fonts(file_path)
             findings.extend(font_findings)
 
+        # Derive macro/hidden-content flags from all findings so text-based and
+        # PDF formats (which don't go through OOXML analysis) are reported
+        # consistently with analyze_text().
+        macros_detected = macros_detected or any(
+            f.finding_type == FindingType.MACRO_SCRIPT for f in findings
+        )
+        hidden_content = hidden_content or any(
+            f.finding_type == FindingType.HIDDEN_TEXT for f in findings
+        )
+
         # Build aggregations
         by_type: Dict[str, int] = {}
         by_severity: Dict[str, int] = {}

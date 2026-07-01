@@ -724,7 +724,7 @@ def extract_text_from_pdf(file_path):
             reader = PyPDF2.PdfReader(file)
             text = ''
             for page in reader.pages:
-                text += page.extract_text() + '\n'
+                text += (page.extract_text() or '') + '\n'
             return text
     except Exception as e:
         print(f"Error extracting text from {file_path}: {e}", file=sys.stderr)
@@ -956,9 +956,10 @@ def load_ignore_patterns(directory: str) -> List[str]:
     if os.path.exists(ignore_file):
         with open(ignore_file, 'r') as f:
             ignore_patterns = [
-                line.strip()
+                stripped
                 for line in f
-                if line.strip() and not line.startswith('#')
+                for stripped in (line.strip(),)
+                if stripped and not stripped.startswith('#')
             ]
 
     return ignore_patterns
