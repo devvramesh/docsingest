@@ -526,6 +526,17 @@ def ingest_documents(
     Returns:
         dict: Comprehensive document analysis results
     """
+    # Validate input directory up front so bad/missing input fails loudly
+    # instead of silently reporting zero files processed.
+    if not os.path.exists(input_directory):
+        raise FileNotFoundError(
+            f"Input directory does not exist: {input_directory}"
+        )
+    if not os.path.isdir(input_directory):
+        raise NotADirectoryError(
+            f"Input path is not a directory: {input_directory}"
+        )
+
     # Load ignore patterns
     ignore_patterns = load_ignore_patterns(input_directory)
 
@@ -869,7 +880,15 @@ def write_document_context(document_context):
     """
     try:
         # Use a default output path if not specified
-        output_path = document_context.get('output_file', 'document_context.md')
+        output_path = (
+            document_context.get('output_file') or 'document_context.md'
+        )
+
+        # Ensure the parent directory exists so a nested output path does not
+        # fail with FileNotFoundError.
+        parent_dir = os.path.dirname(output_path)
+        if parent_dir:
+            os.makedirs(parent_dir, exist_ok=True)
 
         with open(output_path, 'w', encoding='utf-8') as f:
             # Write overall summary

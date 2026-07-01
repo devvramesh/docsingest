@@ -75,6 +75,27 @@ class TestPIIDetector:
         assert len(results["pii_details"]["names"]) == 0
         assert results["risk_score"] == 0
 
+    def test_invalid_model_raises(self):
+        with pytest.raises(RuntimeError):
+            PIIDetector(model="does_not_exist_model_xyz")
+
+    def test_detect_empty_text(self, pii_detector):
+        results = pii_detector.detect("")
+        assert results["pii_detected"] is False
+        assert results["risk_score"] == 0
+        assert results["recommended_actions"] == []
+
+    def test_redact_with_precomputed_report(self, pii_detector):
+        text = "Reach me at jane@example.com."
+        report = pii_detector.detect(text)
+        redacted = pii_detector.redact(text, report)
+        assert "jane@example.com" not in redacted
+
+    def test_analyze_missing_document_raises(self):
+        with pytest.raises(FileNotFoundError):
+            analyze_document_compliance("/no/such/document.txt")
+
+
 # Ensure SpaCy model is loaded
 def test_spacy_model_loaded():
     try:
